@@ -6,7 +6,12 @@
 
 **Учебный USB-спектрометр 340–1050 нм: конструкция, ПО и методичка.**
 
-Демо-страница (презентация + 3D-модель): **https://vetalek332-cell.github.io/spektrolab/**
+**Онлайн-доступ без установки:**
+
+- Демо-страница (презентация + 3D-модель): https://vetalek332-cell.github.io/spektrolab/
+- Канбан-доска бэклога (30 карточек, MoSCoW, 2 спринта, аналитика): https://vetalek332-cell.github.io/spektrolab/kanban/
+- Интерактивный прототип интерфейса (экраны S1–S6): https://vetalek332-cell.github.io/spektrolab/prototype/
+- Flutter-приложение (мобильный клиент): [`flutter_app/`](flutter_app/)
 
 Дешёвый прибор для школ и вузов, который показывает настоящий спектр, измеряет температуру
 по закону Планка и оформляет протокол лабораторной.
@@ -150,6 +155,9 @@ OpenSCAD и внешних 3D-библиотек. Шесть деталей, в�
 ## Презентация
 
 Демо-страница: <https://vetalek332-cell.github.io/spektrolab/>.
+Онлайн-доска бэклога: <https://vetalek332-cell.github.io/spektrolab/kanban/>,
+интерактивный прототип: <https://vetalek332-cell.github.io/spektrolab/prototype/>
+(исходники — в `docs/kanban/` и `docs/prototype/`).
 Питч-дек проекта (10 слайдов, PDF и PPTX) — в [docs/pitch/](docs/pitch/):
 там же заполненная таблица заявки. Данные автора заполнены: Панаев Виталий, [@Surokksirok](https://t.me/Surokksirok), соло. Осталось добавить ссылку на видео-демо, если записываете ролик.
 
@@ -160,7 +168,13 @@ spektrolab/
 ├── src/spektrolab/          пакет: core, devices, ui, cli
 ├── tests/                   60 unit-тестов (unittest, numpy)
 ├── hardware/                конструкция: оптика, OpenSCAD, BOM, сборка
-├── docs/                    архитектура, физика, планы
+├── flutter_app/             мобильный клиент на Flutter (API, экраны, физика)
+├── docs/                    архитектура, физика, планы, Pages-страницы
+│   ├── kanban/              онлайн-канбан-доска бэклога (30 карточек)
+│   ├── prototype/           интерактивный low-fi прототип (S1–S6)
+│   └── pitch/               питч-дек и таблица заявки
+├── бэклог/                  бэклог курса РПП: XLSX-доска + CSV для импорта
+├── документация/            сводная документация проекта (DOCX/PDF)
 ├── examples/                примеры использования
 ├── legacy/                  исходный прототип Beta.py (v0.1)
 ├── pyproject.toml           упаковка, зависимости, ruff/mypy
@@ -194,6 +208,8 @@ spektrolab selftest                                      # быстрая про
 - [Планы развития](docs/roadmap.md)
 - [История изменений](CHANGELOG.md)
 - [Конструкция прибора](hardware/README.md)
+- [Сводная документация проекта (DOCX/PDF)](документация/)
+- [Бэклог курса РПП: XLSX-доска и CSV для импорта в канбан-сервис](бэклог/)
 
 ## Лицензия
 

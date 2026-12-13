@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280, initial-scale=1">
+<title>СпектроЛаб — low-fi прототип (S1–S6)</title>
+<style>
+  :root{
+    --ink:#1b1b1b; --muted:#6d6d6d; --line:#b5b5b5; --line-strong:#8c8c8c;
+    --paper:#fcfcfc; --fill:#efefef; --fill-2:#e4e4e4;
+    --accent:#1F3864; --ok:#2f6b3f; --warn:#8a5a00;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:#cfcfcf;font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);overflow:hidden;display:flex;justify-content:center}
+  .app{position:relative;width:1280px;height:800px;background:var(--paper);display:grid;grid-template-rows:42px 58px 1fr 26px;border:1px solid #7d7d7d;overflow:hidden}
+  .titlebar{display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#e8e8e8;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:baseline;gap:10px;font-size:15px;font-weight:700}
+  .brand .logo{font-size:12px;border:1px solid #777;padding:1px 4px;letter-spacing:.05em;background:#fff}
+  .brand .ver{font-weight:400;font-size:10.5px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+  .win-dots{display:flex;gap:16px;color:#777;font-size:13px;letter-spacing:.05em}
+  .stepbar{display:flex;align-items:center;gap:4px;padding:0 14px;background:#f2f2f2;border-bottom:1px solid var(--line)}
+  .step{appearance:none;border:1px solid transparent;background:transparent;font:inherit;font-size:12.5px;color:#555;padding:8px 10px;display:flex;align-items:center;gap:7px;cursor:pointer;border-radius:2px}
+  .step .n{width:20px;height:20px;border:1px solid #9a9a9a;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;background:#fff;flex:0 0 auto}
+  .step:hover{background:#e7e7e7}
+  .step.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .step.active .n{border-color:#fff;background:transparent;color:#fff}
+  .step.done .n{background:#dfe6df;border-color:#7d9b84;color:#2f6b3f}
+  .reset{margin-left:auto;font-size:12px;color:#666;text-decoration:underline;cursor:pointer;background:none;border:none;font-family:inherit;padding:6px}
+  .reset:hover{color:#111}
+  main{position:relative;overflow:hidden;min-height:0}
+  .screen{display:none;height:100%;flex-direction:column;padding:16px 22px 0}
+  .screen.active{display:flex}
+  .screen-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding-bottom:9px;border-bottom:1px solid var(--line);margin-bottom:12px}
+  .kicker{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+  h1{margin:0;font-size:23px;line-height:1.1;letter-spacing:-.01em}
+  .sub{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+  .start-badge{font-size:10px;text-transform:uppercase;letter-spacing:.1em;border:1px solid var(--line-strong);padding:4px 8px;color:#555;background:#fff;white-space:nowrap}
+  .screen-body{flex:1;display:grid;gap:14px;min-height:0}
+  .cols{grid-template-columns:1.1fr .9fr}
+  .cols-even{grid-template-columns:1fr 1fr}
+  .panel{border:1px solid var(--line);background:#fff;padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-height:0}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .panel-head .hint{font-size:10px;letter-spacing:.04em;text-transform:none;color:#888;font-weight:400}
+  .caption{font-size:11.5px;color:#666;line-height:1.35}
+  .btn{appearance:none;font:inherit;font-size:13.5px;padding:9px 14px;border:1px solid #8a8a8a;background:#efefef;color:#111;border-radius:2px;cursor:pointer;text-align:center;white-space:nowrap}
+  .btn:hover{background:#e2e2e2}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.primary:hover{background:#274a7d}
+  .btn.ghost{background:#fff;border-style:dashed}
+  .btn.done{border-color:var(--ok);color:var(--ok);background:#f1f7f3}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row.end{justify-content:flex-end}
+  .stack{display:flex;flex-direction:column;gap:6px}
+  .kv{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:5px 0;border-bottom:1px dotted #d0d0d0}
+  .kv:last-child{border-bottom:none}
+  .kv span:first-child{color:#666}
+  .kv b{font-weight:600}
+  .ph{position:relative;border:1px dashed #9b9b9b;background:repeating-linear-gradient(45deg,#f6f6f6 0 10px,#efefef 10px 20px);color:#777;font-size:11.5px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px}
+  .camera{flex:1;min-height:0}
+  .roi{position:absolute;left:14px;right:14px;top:72%;height:30px;border:1px solid #5f5f5f;background:rgba(255,255,255,.82);display:flex;align-items:center;justify-content:center;font-size:11px;color:#333;letter-spacing:.04em}
+  .corner{position:absolute;font-size:10px;color:#777;letter-spacing:.06em}
+  .corner.tl{left:8px;top:6px}.corner.br{right:8px;bottom:6px}
+  .axis{position:absolute;font-size:10px;color:#888}
+  .axis.x{left:0;right:0;bottom:4px;display:flex;justify-content:space-between;padding:0 10px}
+  .axis.y{left:6px;top:10px;bottom:32px;display:flex;flex-direction:column;justify-content:space-between}
+  .spectrum{height:238px}
+  .frame-row{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:7px 9px;border:1px solid #d5d5d5;background:#fafafa}
+  .state{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#8a5a00;font-weight:600}
+  .state::before{content:"○ ";font-size:12px}
+  .state.ok{color:var(--ok)}
+  .state.ok::before{content:"● "}
+  .notice{border-left:3px solid var(--line-strong);background:#f4f4f4;padding:8px 10px;font-size:12px;line-height:1.35}
+  .notice.warn{border-color:#8a5a00;background:#fbf4e6;color:#5c3d00}
+  .notice.ok{border-color:#2f6b3f;background:#eef5f0;color:#274d33}
+  table.grid{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.grid th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:#555;background:#ececec;border:1px solid #c2c2c2;padding:7px 8px;font-weight:600}
+  table.grid td{border:1px solid #d3d3d3;padding:7px 8px;vertical-align:top}
+  table.grid tr:nth-child(even) td{background:#fafafa}
+  table.grid td.num, table.grid th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .badge{display:inline-block;border:1px solid #b08a4a;background:#fbf4e6;color:#6b4a12;font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding:3px 6px;white-space:nowrap}
+  .badge.ok{border-color:#7d9b84;background:#eef5f0;color:#2f6b3f}
+  .badge.gray{border-color:#bbb;background:#f1f1f1;color:#555}
+  .big{border:1px solid #c9c9c9;background:#f7f7f7;padding:12px 14px}
+  .big-label{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+  .big-value{font-size:34px;line-height:1;font-weight:700;letter-spacing:-.02em}
+  .big-value span{font-size:19px;font-weight:600;color:#444;white-space:nowrap}
+  .metric{border:1px solid #d3d3d3;padding:9px 10px;background:#fafafa}
+  .metric .k{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#777}
+  .metric .v{font-size:19px;font-weight:700;margin-top:3px}
+  .route{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;counter-reset:r}
+  .route li{display:grid;grid-template-columns:22px 1fr;gap:9px;font-size:12.5px;align-items:baseline;padding:5px 0;border-bottom:1px dotted #d8d8d8}
+  .route li:last-child{border-bottom:none}
+  .route li::before{counter-increment:r;content:counter(r);font-size:11px;font-weight:700;color:#555;border:1px solid #aaa;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center}
+  .route b{display:block;font-size:12.5px}
+  .route small{color:#777;font-size:11px}
+  pre.md{margin:0;flex:1;min-height:0;overflow:hidden;background:#f7f7f7;border:1px solid #d3d3d3;padding:12px 14px;font-family:Consolas,"Courier New",monospace;font-size:12px;line-height:1.55;color:#222;white-space:pre-wrap}
+  pre.md .h{font-weight:700;color:var(--accent)}
+  .toast{position:absolute;left:50%;bottom:42px;transform:translateX(-50%);background:#1b1b1b;color:#fff;padding:9px 16px;font-size:12.5px;opacity:0;transition:opacity .18s;pointer-events:none;z-index:60;max-width:760px}
+  .toast.show{opacity:1}
+  .screen-foot{display:flex;justify-content:space-between;align-items:center;gap:14px;height:48px;border-top:1px dashed var(--line);margin-top:8px;flex:0 0 auto}
+  .foot-note{font-size:11.5px;color:#777}
+  .statusbar{display:flex;justify-content:space-between;align-items:center;padding:0 16px;background:#ececec;border-top:1px solid var(--line);font-size:10.5px;color:#666;letter-spacing:.02em}
+  .statusbar b{font-weight:600;color:#444}
+  .screen-foot .btn{padding:7px 12px;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="app" id="app" tabindex="-1">
+
+  <header class="titlebar">
+    <div class="brand"><span class="logo">LO-FI</span> СпектроЛаб <span class="ver">интерактивный прототип · v0.3</span></div>
+    <div class="win-dots">— □ ×</div>
+  </header>
+
+  <nav class="stepbar" aria-label="Шаги сценария">
+    <button class="step" data-screen="s1"><span class="n">1</span>Подключение</button>
+    <button class="step" data-screen="s2"><span class="n">2</span>Измерение</button>
+    <button class="step" data-screen="s3"><span class="n">3</span>Калибровка</button>
+    <button class="step" data-screen="s4"><span class="n">4</span>Закон Планка</button>
+    <button class="step" data-screen="s5"><span class="n">5</span>Линии</button>
+    <button class="step" data-screen="s6"><span class="n">6</span>Протокол</button>
+    <button class="reset" id="reset" type="button">сбросить</button>
+  </nav>
+
+  <main>
+
+    <!-- S1 -->
+    <section class="screen active" id="s1" aria-labelledby="s1-title">
+      <div class="screen-head">
+        <div>
+          <div class="kicker">S1 · шаг 1 из 6</div>
+          <h1 id="s1-title">Подключение прибора</h1>
+          <p class="sub">Стартовый экран. Выберите источник сигнала и подключите прибор.</p>
+        </div>
+        <span class="start-badge">стартовый экран</span>
+      </div>
+      <div class="screen-body cols">
+        <div class="panel">
+          <div class="panel-head"><span>Прибор</span><span class="hint">USB / UVC</span></div>
+          <div class="frame-row" style="border-style:dashed">
+            <span>Камера</span>
+            <b class="state" id="cam-status">не найдена</b>
+          </div>
+          <div class="stack" role="radiogroup" aria-label="Источник сигнала">
+            <label class="frame-row" style="cursor:pointer">
+              <span><b>Симулятор СпектроЛаб</b><br><small style="color:#777">демо без железа · 2048 точек</small></span>
+              <input type="radio" name="src" value="sim" checked>
+            </label>
+            <label class="frame-row" style="cursor:pointer">
+              <span><b>Реальный USB-прибор</b><br><small style="color:#777">камера UVC · 640×480</small></span>
+              <input type="radio" name="src" value="usb">
+            </label>
+          </div>
+          <div class="stack" style="gap:0">
+            <div class="kv"><span>Диапазон</span><b>340–1050 нм</b></div>
+            <div class="kv"><span>Дисперсия</span><b>0,68 нм/пиксель</b></div>
+            <div class="kv"><span>Разрешение</span><b>2048 точек</b></div>
+          </div>
+          <div class="row">
+            <button class="btn primary" data-action="connect" type="button">Подключить</button>
+          </div>
+          <p class="caption">Драйверы не нужны: камера определяется как UVC-устройство. Для урока без железа оставьте симулятор.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>Маршрут сценария</span><span class="hint">6 экранов</span></div>
+          <ol class="route">
+            <li><span><b>Подключение</b><small>статус камеры, выбор симулятора</small></span></li>
+            <li><span><b>Измерение</b><small>кадр, ROI, тёмновой и опорный кадры</small></span></li>
+            <li><span><b>Калибровка</b><small>пиксель → нм, две эталонные линии, RMS</small></span></li>
+            <li><span><b>Закон Планка</b><small>T ± ΔT, R², RMSE</small></span></li>
+            <li><span><b>Линии</b><small>435,83 / 546,07 / 611,60 нм, FWHM</small></span></li>
+            <li><span><b>Протокол</b><small>Markdown, MD / JSON / CSV</small></span></li>
+          </ol>
+          <p class="caption">Кнопка «Подключить» открывает экран измерения. Клавиши 1–6 переводят на любой шаг, «сбросить» возвращает в начало.</p>
+        </div>
+      </div>
+      <div class="screen-foot">
+        <span class="foot-note">Шаг 1 из 6 · стартовый экран</span>
+        <span class="foot-note">Дальше: S2 «Измерение» →</span>
+      </div>
+    </section>
+
+    <!-- S2 -->
+    <section class="screen" id="s2" aria-labelledby="s2-title">
+      <div class="screen-head">
+        <div>
+          <div class="kicker">S2 · шаг 2 из 6</div>
+          <h1 id="s2-title">Измерение</h1>
+          <p class="sub">Кадр камеры, автоматическое выделение полосы и живой спектр лампы накаливания.</p>
+        </div>
+        <span class="start-badge">лампа накаливания</span>
+      </div>
+      <div class="screen-body cols">
+        <div class="panel">
+          <div class="panel-head"><span>Кадр камеры</span><span class="hint">640×480 · заглушка</span></div>
+          <div class="ph camera">
+            <span>Кадр камеры (заглушка)<br>изображение спектральной полосы</span>
+            <div class="roi">ROI: спектральная полоса, 340–1050 нм</div>
+            <span class="corner tl">X: 412</span>
+            <span class="corner br">экспозиция 120 мс · усиление 4×</span>
+          </div>
+          <p class="caption">Полоса найдена автоматически. Пересвета нет, сигнал в рабочем диапазоне.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>Живой спектр</span><span class="hint">отн. ед.</span></div>
+          <div class="ph spectrum">
+            <span>Живой спектр (заглушка)</span>
+            <div class="axis y"><span>1,0</span><span>0,5</span><span>0,0</span></div>
+            <div class="axis x"><span>340</span><span>500</span><span>700</span><span>900</span><span>1050 нм</span></div>
+          </div>
+          <div class="frame-row"><span>Тёмновой кадр</span><b class="state" id="dark-status">не снят</b></div>
+          <div class="frame-row"><span>Опорный кадр</span><b class="state" id="ref-status">не снят</b></div>
+          <div class="row">
+            <button class="btn primary" data-action="capture" type="button">Снять спектр</button>
+            <button class="btn" data-action="dark" type="button">Тёмновой кадр</button>
+            <button class="btn" data-action="ref" type="button">Опорный кадр</button>
+          </div>
+          <p class="caption">Тёмновой кадр вычитает фон, опорный нормирует спектр. Без них измерения нельзя сравнивать между собой.</p>
+        </div>
+      </div>
+      <div class="screen-foot">
+        <button class="btn ghost" data-go="s1" type="button">← Назад</button>
+        <span class="foot-note">Шаг 2 из 6 · дальше: S3 «Калибровка»</span>
+      </div>
+    </section>
+
+    <!-- S3 -->
+    <section class="screen" id="s3" aria-labelledby="s3-title">
+      <div class="screen-head">
+        <div>
+          <div class="kicker">S3 · шаг 3 из 6</div>
+          <h1 id="s3-title">Калибровка</h1>
+          <p class="sub">Пиксель → длина волны по двум эталонным линиям, контроль RMS.</p>
+        </div>
+        <span class="start-badge">допуск RMS &lt; 1 нм</span>
+      </div>
+      <div class="screen-body cols">
+        <div class="panel">
+          <div class="panel-head"><span>Эталонные линии</span><span class="badge" id="src-badge">источник не указан</span></div>
+          <table class="grid">
+            <thead><tr><th>№</th><th class="num">Пиксель</th><th class="num">Длина волны, нм</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td class="num">143</td><td class="num">435,83</td></tr>
+              <tr><td>2</td><td class="num">305</td><td class="num">546,07</td></tr>
+            </tbody>
+          </table>
+          <p class="caption">Длины волн введены вручную. В интерфейсе не указано, из какого источника они взяты.</p>
+          <div class="kv"><span>Полином</span><b>1-й степени</b></div>
+          <div class="kv"><span>Допуск</span><b>RMS &lt; 1 нм</b></div>
+          <div class="row">
+            <button class="btn primary" data-action="calibrate" id="calc-btn" type="button">Рассчитать</button>
+          </div>
+          <div class="notice ok" id="rms-box" hidden>
+            <b>RMS = 0,42 нм</b> · калибровка в допуске (&lt; 1 нм). Коэффициенты сохранены в протокол.
+          </div>
+          <div class="row" id="calib-next" hidden>
+            <button class="btn primary" data-go="s4" type="button">Дальше: закон Планка →</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>Проверка калибровки</span><span class="hint">после расчёта</span></div>
+          <div class="ph" style="flex:1;min-height:200px">
+            <span>График «пиксель → нм» (заглушка)<br>две точки, прямая, остатки</span>
+          </div>
+          <div class="stack" style="gap:0">
+            <div class="kv"><span>Точек калибровки</span><b>2</b></div>
+            <div class="kv"><span>Смещение, нм</span><b>−0,31</b></div>
+            <div class="kv"><span>Наклон, нм/пиксель</span><b>0,681</b></div>
+          </div>
+          <p class="caption">Калибровка опирается на табличные длины волн. Для ртутной лампы это 435,83 и 546,07 нм.</p>
+        </div>
+      </div>
+      <div class="screen-foot">
+        <button class="btn ghost" data-go="s2" type="button">← Назад</button>
+        <span class="foot-note">Шаг 3 из 6 · дальше: S4 «Результат: закон Планка»</span>
+      </div>
+    </section>
+
+    <!-- S4 -->
+    <section class="screen" id="s4" aria-labelledby="s4-title">
+      <div class="screen-head">
+        <div>
+          <div class="kicker">S4 · шаг 4 из 6</div>
+          <h1 id="s4-title">Результат: закон Планка</h1>
+          <p class="sub">Подгонка МНК по спектру лампы накаливания, диапазон 340–1050 нм.</p>
+        </div>
+        <span class="start-badge">тепловой источник</span>
+      </div>
+      <div class="screen-body cols">
+        <div class="panel">
+          <div class="panel-head"><span>График</span><span class="hint">точки и кривая Планка</span></div>
+          <div class="ph" style="flex:1;min-height:0">
+            <span>График: экспериментальные точки и кривая Планка (заглушка)</span>
+            <div class="axis x"><span>340</span><span>500</span><span>700</span><span>900</span><span>1050 нм</span></div>
+            <div class="axis y"><span>I</span><span></span><span></span><span></span><span>0</span></div>
+          </div>
+          <p class="caption">Кривая построена по найденной температуре; точки — измеренный спектр после вычитания фона.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>Результат</span><span class="badge ok">фит сошёлся</span></div>
+          <div class="big">
+            <div class="big-label">Температура</div>
+            <div class="big-value">2999,8 <span>± 1,4 К</span></div>
+          </div>
+          <div class="screen-body cols-even" style="flex:0 0 auto;gap:8px">
+            <div class="metric"><div class="k">R²</div><div class="v">0,9999</div></div>
+            <div class="metric"><div class="k">RMSE</div><div class="v">0,0031</div></div>
+          </div>
+          <div class="stack" style="gap:0">
+            <div class="kv"><span>Источник</span><b>лампа накаливания</b></div>
+            <div class="kv"><span>Точек в фите</span><b>1024</b></div>
+            <div class="kv"><span>Доверительный интервал</span><b>95 %</b></div>
+          </div>
+          <p class="caption">Закон Планка применим к тепловым источникам. Для газоразрядных ламп и светодиодов R² будет низким — это нормальный результат.</p>
+        </div>
+      </div>
+      <div class="screen-foot">
+        <button class="btn ghost" data-go="s3" type="button">← Назад</button>
+        <button class="btn primary" data-go="s5" type="button">Дальше: линии →</button>
+      </div>
+    </section>
+
+    <!-- S5 -->
+    <section class="screen" id="s5" aria-labelledby="s5-title">
+      <div class="screen-head">
+        <div>
+          <div class="kicker">S5 · шаг 5 из 6</div>
+          <h1 id="s5-title">Линии</h1>
+          <p class="sub">Ртутная лампа: найденные линии, ширина и распознавание элемента.</p>
+        </div>
+        <span class="start-badge">Hg · ртутная лампа</span>
+      </div>
+      <div class="screen-body cols">
+        <div class="panel">
+          <div class="panel-head"><span>Найденные линии</span><span class="hint">3 линии</span></div>
+          <table class="grid">
+            <thead><tr><th>№</th><th class="num">Длина волны, нм</th><th class="num">Пиксель</th><th class="num">FWHM, нм</th><th class="num">Ошибка, нм</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td class="num">435,83</td><td class="num">143</td><td class="num">1,8</td><td class="num">+0,04</td></tr>
+              <tr><td>2</td><td class="num">546,07</td><td class="num">305</td><td class="num">1,9</td><td class="num">−0,06</td></tr>
+              <tr><td>3</td><td class="num">611,60</td><td class="num">393</td><td class="num">1,7</td><td class="num">+0,03</td></tr>
+            </tbody>
+          </table>
+          <p class="caption">Совпадение с таблицей Hg — в пределах 1 нм на всех трёх линиях.</p>
+          <div class="kv"><span>Средняя ошибка</span><b>0,04 нм</b></div>
+          <div class="kv"><span>FWHM на 546 нм</span><b>1,9 нм</b></div>
+          <div class="row">
+            <span class="badge gray">эталон: 435,83 / 546,07 / 611,60 нм</span>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>Распознавание</span><span class="badge ok">Hg найден</span></div>
+          <div class="big" style="background:#f1f7f3;border-color:#a9c2b0">
+            <div class="big-label">Элемент</div>
+            <div class="big-value" style="font-size:28px">Hg <span style="font-size:14px;font-weight:400;color:#555">ртутная лампа</span></div>
+          </div>
+          <div class="stack" style="gap:0">
+            <div class="kv"><span>Совпало линий</span><b>3 из 3</b></div>
+            <div class="kv"><span>Уверенность</span><b>высокая</b></div>
+            <div class="kv"><span>Ближайшие линии Na</span><b>589,0 / 589,6 нм</b></div>
+          </div>
+          <p class="caption">Эталонные линии Hg: 435,83 / 546,07 / 611,60 нм. Совпадение с базой — в пределах допуска.</p>
+        </div>
+      </div>
+      <div class="screen-foot">
+        <button class="btn ghost" data-go="s4" type="button">← Назад</button>
+        <button class="btn primary" data-go="s6" type="button">Дальше: протокол →</button>
+      </div>
+    </section>
+
+    <!-- S6 -->
+    <section class="screen" id="s6" aria-labelledby="s6-title">
+      <div class="screen-head">
+        <div>
+          <div class="kicker">S6 · шаг 6 из 6</div>
+          <h1 id="s6-title">Протокол</h1>
+          <p class="sub">Markdown-отчёт лабораторной и экспорт файлов для студентов.</p>
+        </div>
+        <span class="start-badge">готово к сдаче</span>
+      </div>
+      <div class="screen-body cols">
+        <div class="panel">
+          <div class="panel-head"><span>Предпросмотр</span><span class="hint">protocol.md</span></div>
+          <pre class="md"><span class="h"># Лабораторная «Тепловое излучение»</span>
+СпектроЛаб · симулятор v1 · 340–1050 нм
+
+<span class="h">## Прибор и калибровка</span>
+Прибор: СпектроЛаб (2048 точек)
+Калибровка: 435,83 / 546,07 нм, RMS 0,42 нм
+Тёмновой кадр: <b id="proto-dark">не снят</b> · опорный: <b id="proto-ref">не снят</b>
+
+<span class="h">## Результат</span>
+T = 2999,8 ± 1,4 К
+R² = 0,9999 · RMSE = 0,0031
+
+<span class="h">## Линии Hg</span>
+435,83 нм · FWHM 1,8 нм
+546,07 нм · FWHM 1,9 нм
+611,60 нм · FWHM 1,7 нм
+
+<span class="h">## Файлы</span>
+protocol.md · protocol.json · spectrum.csv</pre>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>Экспорт</span><span class="hint">3 формата</span></div>
+          <div class="stack">
+            <button class="btn" data-export="md" type="button">Сохранить MD</button>
+            <button class="btn" data-export="json" type="button">Сохранить JSON</button>
+            <button class="btn" data-export="csv" type="button">Сохранить CSV</button>
+          </div>
+          <div class="frame-row"><span>Сохранённые файлы</span><b class="state" id="export-status">нет</b></div>
+          <p class="caption">Markdown вставляется в Word, JSON хранит метаданные, CSV — точки спектра и кривую Планка.</p>
+          <div class="notice" id="done-box" hidden></div>
+          <div class="row end" style="margin-top:auto">
+            <button class="btn primary" data-action="finish" type="button">Готово</button>
+          </div>
+        </div>
+      </div>
+      <div class="screen-foot">
+        <button class="btn ghost" data-go="s5" type="button">← Назад</button>
+        <span class="foot-note">Шаг 6 из 6 · конец сценария</span>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="statusbar">
+    <span>Сценарий: лабораторная «Тепловое излучение»</span>
+    <span id="status-screen"><b>Экран 1 из 6</b> · S1 «Подключение прибора»</span>
+    <span>Клавиши 1–6 · «сбросить» — в начало</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var screens = ['s1', 's2', 's3', 's4', 's5', 's6'];
+  var titles = {
+    s1: 'Подключение прибора',
+    s2: 'Измерение',
+    s3: 'Калибровка',
+    s4: 'Результат: закон Планка',
+    s5: 'Линии',
+    s6: 'Протокол'
+  };
+  var S = { current: 's1', dark: false, ref: false, calibrated: false, exported: {}, done: false };
+  var toastTimer = null;
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  function toast(text) {
+    var el = $('#toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
+  }
+
+  function show(id, silent) {
+    if (screens.indexOf(id) < 0) { id = 's1'; }
+    S.current = id;
+    $$('.screen').forEach(function (el) { el.classList.toggle('active', el.id === id); });
+    var idx = screens.indexOf(id);
+    $$('.step').forEach(function (el) {
+      var j = screens.indexOf(el.getAttribute('data-screen'));
+      el.classList.toggle('active', j === idx);
+      el.classList.toggle('done', j < idx);
+      if (j === idx) { el.setAttribute('aria-current', 'step'); } else { el.removeAttribute('aria-current'); }
+    });
+    $('#status-screen').innerHTML = '<b>Экран ' + (idx + 1) + ' из 6</b> · ' + id.toUpperCase() + ' «' + titles[id] + '»';
+    if (!silent) {
+      try { location.hash = id; } catch (e) { /* file:// без History API */ }
+    }
+    $('#app').focus({ preventScroll: true });
+  }
+
+  function setFrames() {
+    var pairs = [['#dark-status', S.dark], ['#ref-status', S.ref]];
+    pairs.forEach(function (p) {
+      var el = $(p[0]);
+      el.textContent = p[1] ? 'снят' : 'не снят';
+      el.classList.toggle('ok', p[1]);
+    });
+    $('#proto-dark').textContent = S.dark ? 'снят' : 'не снят';
+    $('#proto-ref').textContent = S.ref ? 'снят' : 'не снят';
+  }
+
+  function updateExports() {
+    var names = { md: 'MD', json: 'JSON', csv: 'CSV' };
+    var saved = Object.keys(S.exported).filter(function (k) { return S.exported[k]; });
+    var status = $('#export-status');
+    if (!saved.length) {
+      status.textContent = 'нет';
+      status.classList.remove('ok');
+    } else {
+      status.textContent = saved.map(function (k) { return names[k]; }).join(', ');
+      status.classList.add('ok');
+    }
+  }
+
+  function reset() {
+    S.dark = false; S.ref = false; S.calibrated = false; S.exported = {}; S.done = false;
+    setFrames();
+    updateExports();
+    $('#rms-box').hidden = true;
+    $('#calib-next').hidden = true;
+    $('#calc-btn').textContent = 'Рассчитать';
+    $('#done-box').hidden = true;
+    $('#cam-status').textContent = 'не найдена';
+    $('#cam-status').classList.remove('ok');
+    $$('[data-export]').forEach(function (b) {
+      b.classList.remove('done');
+      b.textContent = 'Сохранить ' + names[b.getAttribute('data-export')];
+    });
+    var note = $('#capture-note');
+    if (note) { note.remove(); }
+    show('s1');
+    toast('Прототип сброшен: экран S1, кадры не сняты');
+  }
+  var names = { md: 'MD', json: 'JSON', csv: 'CSV' };
+
+  document.addEventListener('click', function (e) {
+    var el;
+    if ((el = e.target.closest('[data-go]'))) {
+      e.preventDefault();
+      show(el.getAttribute('data-go'));
+      return;
+    }
+    if ((el = e.target.closest('[data-action]'))) {
+      e.preventDefault();
+      var action = el.getAttribute('data-action');
+      if (action === 'connect') {
+        var usb = $('input[name="src"][value="usb"]').checked;
+        var st = $('#cam-status');
+        st.textContent = usb ? 'подключён: USB-прибор' : 'подключён: симулятор';
+        st.classList.add('ok');
+        toast(usb ? 'USB-прибор подключён (демо)' : 'Симулятор подключён, кадр доступен');
+        show('s2');
+      } else if (action === 'dark') {
+        S.dark = true;
+        setFrames();
+        toast('Тёмновой кадр снят: фон вычтен');
+      } else if (action === 'ref') {
+        S.ref = true;
+        setFrames();
+        toast('Опорный кадр снят: спектр нормирован');
+      } else if (action === 'capture') {
+        var box = $('#capture-note');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'capture-note';
+          box.className = 'notice';
+          var panel = $('#s3 .panel');
+          panel.insertBefore(box, panel.children[1] || null);
+        }
+        if (!S.dark) {
+          box.className = 'notice warn';
+          box.innerHTML = '<b>Внимание: тёмновой кадр не снят.</b> Фон не вычтен — вернитесь на шаг 2 и снимите тёмновой кадр.';
+        } else {
+          box.className = 'notice ok';
+          box.innerHTML = '<b>Тёмновой кадр применён.</b> Фон вычтен' + (S.ref ? ', опорный кадр учтён.' : ', опорный кадр не снят.');
+        }
+        show('s3');
+        toast('Спектр снят: 1024 точки, 340–1050 нм');
+      } else if (action === 'calibrate') {
+        S.calibrated = true;
+        $('#rms-box').hidden = false;
+        $('#calib-next').hidden = false;
+        el.textContent = 'Пересчитать';
+        toast('RMS = 0,42 нм — калибровка в допуске');
+        $('#s3').scrollTop = 0;
+      } else if (action === 'finish') {
+        S.done = true;
+        var saved = Object.keys(S.exported).filter(function (k) { return S.exported[k]; });
+        var box2 = $('#done-box');
+        box2.hidden = false;
+        if (saved.length) {
+          box2.className = 'notice ok';
+          box2.innerHTML = '<b>Сценарий пройден.</b> Протокол сохранён: ' + saved.map(function (k) { return names[k]; }).join(', ') + '. Файлы можно отдавать студентам.';
+          toast('Готово: протокол сохранён');
+        } else {
+          box2.className = 'notice warn';
+          box2.innerHTML = '<b>Протокол не сохранён.</b> Нажмите «Сохранить MD» — без файла сценарий не завершён.';
+          toast('Сначала сохраните хотя бы один формат');
+        }
+      }
+      return;
+    }
+    if ((el = e.target.closest('[data-export]'))) {
+      e.preventDefault();
+      var kind = el.getAttribute('data-export');
+      S.exported[kind] = true;
+      el.classList.add('done');
+      el.textContent = '✓ ' + names[kind] + ' сохранён';
+      updateExports();
+      toast('Файл protocol.' + (kind === 'csv' ? 'csv' : kind) + ' сохранён (демо)');
+    }
+  });
+
+  $$('.step').forEach(function (el) {
+    el.addEventListener('click', function () { show(el.getAttribute('data-screen')); });
+  });
+  $('#reset').addEventListener('click', reset);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    var tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'select' || tag === 'textarea') { return; }
+    var n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 6) {
+      e.preventDefault();
+      show('s' + n);
+    }
+  });
+
+  window.addEventListener('hashchange', function () {
+    var id = location.hash.replace('#', '');
+    if (screens.indexOf(id) >= 0 && id !== S.current) { show(id, true); }
+  });
+
+  var initial = location.hash.replace('#', '');
+  show(screens.indexOf(initial) >= 0 ? initial : 's1', true);
+  setFrames();
+  updateExports();
+})();
+</script>
+</body>
+</html>
